@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "quoteProps": "as-needed",
+  "jsxSingleQuote": false,
+  "endOfLine": "lf",
+  "insertFinalNewline": true,
+  "experimentalOperatorPosition": "start",
+  "ignorePatterns": [".agents/**", "dist/**", "docs/**", "pnpm-lock.yaml", "LICENSE"]
+}

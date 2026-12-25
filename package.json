@@ -1,0 +1,40 @@
+{
+  "name": "suport-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI support agent built with TypeScript, Clean Architecture, and the OpenAI SDK.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --import tsx src/interfaces/cli/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/interfaces/cli/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "split:docs": "tsx scripts/split-docs.ts",
+    "ingest:docs": "node --env-file-if-exists=.env --import tsx scripts/ingest-docs.ts",
+    "weaviate:check": "node --env-file-if-exists=.env --import tsx scripts/check-weaviate.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
+  },
+  "dependencies": {
+    "@weaviate/node": "^3.16.0",
+    "openai": "^7.82.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.16.1"
+}
