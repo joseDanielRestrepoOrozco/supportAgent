@@ -1,5 +1,5 @@
 import { connectToLocal } from '@weaviate/node';
-import { loadWeaviateConfig } from '../src/infrastructure/config/env.js';
+import { loadWeaviateConfig } from '../src/core/config.js';
 
 const client = await connectToLocal(loadWeaviateConfig());
 

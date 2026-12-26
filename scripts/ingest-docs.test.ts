@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { batchSections } from './ingest-docs.js';
-import type { DocumentSection } from '../src/infrastructure/weaviate/document-chunks.js';
+import type { DocumentSection } from '../src/agents/rag/weaviate/document-chunks.js';
 
 function section(id: string, content: string): DocumentSection {
   return { id, level: 1, heading: id, content };
