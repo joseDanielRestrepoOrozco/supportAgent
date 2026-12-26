@@ -23,6 +23,7 @@ export function createFaqAgent({
     maxSteps: config.maxSteps,
     tools: createFaqTools(retrieveChunks),
     instructions: FAQ_SYSTEM_PROMPT,
+    observationName: 'answer-faq-ticket',
     observability,
   });
 

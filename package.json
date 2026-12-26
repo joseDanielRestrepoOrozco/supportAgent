@@ -24,6 +24,10 @@
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
   },
   "dependencies": {
+    "@langfuse/openai": "^6.2.0",
+    "@langfuse/otel": "^6.2.0",
+    "@langfuse/tracing": "^6.2.0",
+    "@opentelemetry/sdk-node": "^0.223.3",
     "@weaviate/node": "^3.16.0",
     "express": "^5.1.0",
     "openai": "^7.82.1",

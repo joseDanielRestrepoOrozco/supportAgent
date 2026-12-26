@@ -1,5 +1,7 @@
 import OpenAI from 'openai';
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems';
+import { observeOpenAI } from '@langfuse/openai';
+import { startActiveObservation } from '@langfuse/tracing';
 import type { LlmRequest, LlmResult, Llm, LlmStep, LlmTool, LlmToolCall } from './llm.js';
 import {
   NOOP_OBSERVABILITY,
@@ -26,6 +28,8 @@ export interface OpenAiLlmOptions {
   readonly tools?: readonly LlmTool[];
   readonly maxSteps?: number;
   readonly instructions?: string;
+  readonly observationName?: string;
+  readonly generationName?: string;
   readonly client?: OpenAiResponsesClient;
   readonly observability?: Observability;
 }
@@ -77,11 +81,17 @@ export class OpenAiLlm implements Llm {
   private readonly toolRegistry: ReadonlyMap<string, LlmTool>;
   private readonly maxSteps: number;
   private readonly instructions: string;
+  private readonly observationName: string;
   private readonly observability: Observability;
 
   constructor(options: OpenAiLlmOptions) {
-    this.client = options.client ?? new OpenAI({ apiKey: options.apiKey });
+    this.client =
+      options.client
+      ?? observeOpenAI(new OpenAI({ apiKey: options.apiKey }), {
+        generationName: options.generationName ?? 'generate-response',
+      });
     this.model = options.model;
+    this.observationName = options.observationName ?? 'support-agent';
     this.toolRegistry = new Map(
       (options.tools ?? []).map((agentTool) => [agentTool.name, agentTool]),
     );
@@ -98,6 +108,25 @@ export class OpenAiLlm implements Llm {
   }
 
   async run(request: LlmRequest): Promise<LlmResult> {
+    return startActiveObservation(
+      this.observationName,
+      async (observation) => {
+        observation.update({
+          input: { prompt: request.prompt },
+          metadata: { model: this.model, maxSteps: this.maxSteps },
+        });
+        const result = await this.execute(request);
+        observation.update({
+          output: result.text,
+          metadata: { steps: result.steps.length },
+        });
+        return result;
+      },
+      { asType: 'agent' },
+    );
+  }
+
+  private async execute(request: LlmRequest): Promise<LlmResult> {
     const runSpan = this.observability.startSpan('agent.run', { input: request });
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
@@ -226,7 +255,19 @@ export class OpenAiLlm implements Llm {
 
         let toolOutput: unknown;
         try {
-          toolOutput = await agentTool.execute(toolInput);
+          toolOutput = await startActiveObservation(
+            agentTool.name,
+            async (observation) => {
+              observation.update({
+                input: toolInput,
+                metadata: { step: stepNumber },
+              });
+              const toolResult = await agentTool.execute(toolInput);
+              observation.update({ output: toolResult });
+              return toolResult;
+            },
+            { asType: 'tool' },
+          );
         } catch (error) {
           toolSpan.end({ status: 'error', error: errorMessage(error) });
           throw error;

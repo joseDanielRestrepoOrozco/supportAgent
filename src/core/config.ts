@@ -11,6 +11,7 @@ export const DEFAULT_WEAVIATE_GRPC_PORT = 50051;
 export const DEFAULT_ROUTER_BASE_URL = 'http://127.0.0.1:8000';
 export const DEFAULT_ROUTER_MIN_CONFIDENCE = 0.7;
 export const DEFAULT_ROUTER_TIMEOUT_MS = 120_000;
+export const DEFAULT_LANGFUSE_BASE_URL = 'https://cloud.langfuse.com';
 
 export interface AppConfig {
   readonly apiKey: string;
@@ -43,6 +44,12 @@ export interface RouterConfig {
   readonly model?: string;
   readonly minConfidence: number;
   readonly timeoutMs: number;
+}
+
+export interface LangfuseConfig {
+  readonly publicKey: string;
+  readonly secretKey: string;
+  readonly baseUrl: string;
 }
 
 export class ConfigError extends Error {
@@ -170,8 +177,38 @@ const routerConfigSchema = z
     timeoutMs: env.ROUTER_TIMEOUT_MS,
   }));
 
+const langfuseConfigSchema = z
+  .object({
+    LANGFUSE_PUBLIC_KEY: envString(z.string().optional()),
+    LANGFUSE_SECRET_KEY: envString(z.string().optional()),
+    LANGFUSE_BASE_URL: envString(z.string().default(DEFAULT_LANGFUSE_BASE_URL)),
+  })
+  .transform((env) => ({
+    publicKey: env.LANGFUSE_PUBLIC_KEY,
+    secretKey: env.LANGFUSE_SECRET_KEY,
+    baseUrl: env.LANGFUSE_BASE_URL,
+  }));
+
 export function loadRouterConfig(env: Env = process.env): RouterConfig {
   return parseEnv(routerConfigSchema, env);
+}
+
+export function loadLangfuseConfig(env: Env = process.env): LangfuseConfig | undefined {
+  const parsed = parseEnv(langfuseConfigSchema, env);
+  if (parsed.publicKey === undefined && parsed.secretKey === undefined) {
+    return undefined;
+  }
+  if (parsed.publicKey === undefined) {
+    throw new ConfigError('LANGFUSE_PUBLIC_KEY is required when LANGFUSE_SECRET_KEY is set.');
+  }
+  if (parsed.secretKey === undefined) {
+    throw new ConfigError('LANGFUSE_SECRET_KEY is required when LANGFUSE_PUBLIC_KEY is set.');
+  }
+  return {
+    publicKey: parsed.publicKey,
+    secretKey: parsed.secretKey,
+    baseUrl: parsed.baseUrl,
+  };
 }
 
 export function loadWeaviateConfig(env: Env = process.env): WeaviateConfig {

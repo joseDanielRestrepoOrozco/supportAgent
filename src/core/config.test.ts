@@ -4,6 +4,7 @@ import {
   loadConfig,
   loadDatabaseConfig,
   loadIngestionConfig,
+  loadLangfuseConfig,
   loadRouterConfig,
   loadWeaviateConfig,
 } from './config.js';
@@ -111,6 +112,49 @@ describe('loadRouterConfig', () => {
     expect(() => loadRouterConfig({ ROUTER_MIN_CONFIDENCE: '1.5' })).toThrow(ConfigError);
     expect(() => loadRouterConfig({ ROUTER_MIN_CONFIDENCE: 'abc' })).toThrow(ConfigError);
     expect(() => loadRouterConfig({ ROUTER_TIMEOUT_MS: '0' })).toThrow(ConfigError);
+  });
+});
+
+describe('loadLangfuseConfig', () => {
+  it('disables tracing when keys are not configured', () => {
+    expect(loadLangfuseConfig({})).toBeUndefined();
+    expect(
+      loadLangfuseConfig({ LANGFUSE_PUBLIC_KEY: '', LANGFUSE_SECRET_KEY: '' }),
+    ).toBeUndefined();
+  });
+
+  it('uses the cloud URL by default and reads the base URL override', () => {
+    expect(
+      loadLangfuseConfig({
+        LANGFUSE_PUBLIC_KEY: 'pk-lf-test',
+        LANGFUSE_SECRET_KEY: 'sk-lf-test',
+      }),
+    ).toEqual({
+      publicKey: 'pk-lf-test',
+      secretKey: 'sk-lf-test',
+      baseUrl: 'https://cloud.langfuse.com',
+    });
+
+    expect(
+      loadLangfuseConfig({
+        LANGFUSE_PUBLIC_KEY: 'pk-lf-test',
+        LANGFUSE_SECRET_KEY: 'sk-lf-test',
+        LANGFUSE_BASE_URL: 'https://langfuse.example.com',
+      }),
+    ).toEqual({
+      publicKey: 'pk-lf-test',
+      secretKey: 'sk-lf-test',
+      baseUrl: 'https://langfuse.example.com',
+    });
+  });
+
+  it('throws when only one key is configured', () => {
+    expect(() => loadLangfuseConfig({ LANGFUSE_PUBLIC_KEY: 'pk-lf-test' })).toThrow(
+      'LANGFUSE_SECRET_KEY is required',
+    );
+    expect(() => loadLangfuseConfig({ LANGFUSE_SECRET_KEY: 'sk-lf-test' })).toThrow(
+      'LANGFUSE_PUBLIC_KEY is required',
+    );
   });
 });
 

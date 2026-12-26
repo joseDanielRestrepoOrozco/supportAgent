@@ -23,6 +23,7 @@ export function createDiagnosticAgent({
     maxSteps: config.maxSteps,
     tools: createDiagnosticTools(store),
     instructions: DIAGNOSTIC_SYSTEM_PROMPT,
+    observationName: 'diagnose-technical-ticket',
     observability,
   });
 

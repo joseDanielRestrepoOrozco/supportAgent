@@ -55,7 +55,7 @@ src/
 │   ├── shared/       # Tools de solo lectura compartidas (customer, logs, similares)
 │   └── index.ts      # Composición de los agentes
 ├── api/              # Aplicación Express (rutas, entrada HTTP)
-├── core/             # Configuración, observabilidad y core/llm (abstracción LLM)
+├── core/             # Configuración, observabilidad (consola + Langfuse/OTel) y core/llm
 ├── rag/              # Retrieval RAG, Voyage y Weaviate
 ├── router/           # Flujo de tickets
 │   ├── classification/ # Clasificador (puerto + adaptador Laya) y ticket router
@@ -73,7 +73,7 @@ scripts/              # Ingesta, migraciones, seed y chequeo de Weaviate
 La API expone:
 
 - `GET /health`
-- `POST /tickets/triage` con `{ "ticketId"?, "customerId", "message" }` -> resultado según la ruta
+- `POST /tickets/triage` con `{ "ticketId"?, "customerId", "message" }` -> resultado según la ruta (la respuesta incluye `route.type`, sin métricas internas del clasificador)
 - `GET /approvals?status=pending`, `GET /approvals/:id`
 - `POST /approvals/:id` con `{ "decision": "approve" | "reject", "finalText"?, "reviewer"? }`
 - `POST /escalations/:id/review` con `{ "reviewOutcome": "correct" | "incorrect" }`
@@ -87,28 +87,44 @@ La API expone:
 - `action` → agente de acciones; solo genera una propuesta validada con Zod. `execute_action` se ejecuta únicamente cuando un humano aprueba la propuesta.
 - Los efectos secundarios (`send_reply`, `execute_action`) no son tools expuestas al LLM y en esta etapa se registran en stdout/PostgreSQL.
 
+### Observabilidad con Langfuse
+
+Cuando `LANGFUSE_PUBLIC_KEY` y `LANGFUSE_SECRET_KEY` están configuradas, cada triage se exporta a Langfuse como una traza con esta jerarquía:
+
+- `triage-support-ticket` (raíz, tipo `agent`) con `input`, `output`, `userId` del cliente y `sessionId` del ticket cuando se envía.
+- `classify-ticket` (hijo) con el tipo de ruta y las métricas internas del clasificador (`confidence`, `probabilities`, `needsReview`) como metadata.
+- Agente invocado (`answer-faq-ticket`, `diagnose-technical-ticket` o `propose-support-action`, tipo `agent`).
+  - Cada llamada a OpenAI Responses es una observación `generation` vía `observeOpenAI` (modelo, tokens, herramientas, errores).
+  - Cada tool (`search_kb`, `get_customer`, `get_service_logs`, `search_similar_tickets`) es una observación `tool` hermana de la generación que la solicitó.
+
+El processor de Langfuse redacta emails y claves con formato `sk-`/`pk-`/`pa-` en inputs, outputs y metadata de las observaciones antes de exportar. Añade las claves en `.env` (ver `.env.example`); si faltan, la aplicación arranca sin exportar trazas.
+
 ## Environment variables
 
-| Variable                  | Required  | Default                                                   | Description                                    |
-| ------------------------- | --------- | --------------------------------------------------------- | ---------------------------------------------- |
-| `OPENAI_API_KEY`          | Yes       | —                                                         | OpenAI API key                                 |
-| `OPENAI_MODEL`            | No        | `gpt-6-luna`                                              | OpenAI model id base for the Responses API     |
-| `OPENAI_FAQ_MODEL`        | No        | `OPENAI_MODEL`                                            | Optional FAQ agent model override              |
-| `OPENAI_DIAGNOSTIC_MODEL` | No        | `OPENAI_MODEL`                                            | Optional diagnostic agent model override       |
-| `OPENAI_ACTION_MODEL`     | No        | `OPENAI_MODEL`                                            | Optional action agent model override           |
-| `AGENT_MAX_STEPS`         | No        | `5`                                                       | Maximum steps in the tool-calling loop         |
-| `DATABASE_URL`            | No        | `postgres://support:support@localhost:5432/support_agent` | PostgreSQL connection URL                      |
-| `VOYAGE_API_KEY`          | Ingestion | —                                                         | Voyage AI API key for embeddings and reranking |
-| `VOYAGE_EMBEDDING_MODEL`  | No        | `voyage-4-large`                                          | Voyage AI embedding model used by ingestion    |
-| `VOYAGE_RERANK_MODEL`     | No        | `rerank-3`                                                | Voyage AI reranking model used by ingestion    |
-| `WEAVIATE_HOST`           | No        | `localhost`                                               | Local Weaviate host                            |
-| `WEAVIATE_PORT`           | No        | `8080`                                                    | Local Weaviate HTTP port                       |
-| `WEAVIATE_GRPC_PORT`      | No        | `50051`                                                   | Local Weaviate gRPC port                       |
-| `ROUTER_BASE_URL`         | No        | `http://127.0.0.1:8000`                                   | Base URL of the decision service               |
-| `ROUTER_API_KEY`          | No        | —                                                         | Bearer token for the decision service          |
-| `ROUTER_MODEL`            | No        | —                                                         | Model/checkpoint to pin; empty lets it route   |
-| `ROUTER_MIN_CONFIDENCE`   | No        | `0.7`                                                     | Below this confidence, `needsReview` is true   |
-| `ROUTER_TIMEOUT_MS`       | No        | `120000`                                                  | Request timeout in milliseconds                |
+| Variable                       | Required  | Default                                                   | Description                                          |
+| ------------------------------ | --------- | --------------------------------------------------------- | ---------------------------------------------------- |
+| `OPENAI_API_KEY`               | Yes       | —                                                         | OpenAI API key                                       |
+| `OPENAI_MODEL`                 | No        | `gpt-6-luna`                                              | OpenAI model id base for the Responses API           |
+| `OPENAI_FAQ_MODEL`             | No        | `OPENAI_MODEL`                                            | Optional FAQ agent model override                    |
+| `OPENAI_DIAGNOSTIC_MODEL`      | No        | `OPENAI_MODEL`                                            | Optional diagnostic agent model override             |
+| `OPENAI_ACTION_MODEL`          | No        | `OPENAI_MODEL`                                            | Optional action agent model override                 |
+| `AGENT_MAX_STEPS`              | No        | `5`                                                       | Maximum steps in the tool-calling loop               |
+| `DATABASE_URL`                 | No        | `postgres://support:support@localhost:5432/support_agent` | PostgreSQL connection URL                            |
+| `VOYAGE_API_KEY`               | Ingestion | —                                                         | Voyage AI API key for embeddings and reranking       |
+| `VOYAGE_EMBEDDING_MODEL`       | No        | `voyage-4-large`                                          | Voyage AI embedding model used by ingestion          |
+| `VOYAGE_RERANK_MODEL`          | No        | `rerank-3`                                                | Voyage AI reranking model used by ingestion          |
+| `WEAVIATE_HOST`                | No        | `localhost`                                               | Local Weaviate host                                  |
+| `WEAVIATE_PORT`                | No        | `8080`                                                    | Local Weaviate HTTP port                             |
+| `WEAVIATE_GRPC_PORT`           | No        | `50051`                                                   | Local Weaviate gRPC port                             |
+| `ROUTER_BASE_URL`              | No        | `http://127.0.0.1:8000`                                   | Base URL of the decision service                     |
+| `ROUTER_API_KEY`               | No        | —                                                         | Bearer token for the decision service                |
+| `ROUTER_MODEL`                 | No        | —                                                         | Model/checkpoint to pin; empty lets it route         |
+| `ROUTER_MIN_CONFIDENCE`        | No        | `0.7`                                                     | Below this confidence, `needsReview` is true         |
+| `ROUTER_TIMEOUT_MS`            | No        | `120000`                                                  | Request timeout in milliseconds                      |
+| `LANGFUSE_PUBLIC_KEY`          | No        | —                                                         | Langfuse public key; tracing is disabled when empty  |
+| `LANGFUSE_SECRET_KEY`          | No        | —                                                         | Langfuse secret key; must be set with the public key |
+| `LANGFUSE_BASE_URL`            | No        | `https://cloud.langfuse.com`                              | Langfuse Cloud region or self-hosted URL             |
+| `LANGFUSE_TRACING_ENVIRONMENT` | No        | —                                                         | Environment label shown on Langfuse traces           |
 
 ## Router de tickets
 

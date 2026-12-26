@@ -16,18 +16,20 @@ export interface TriageTicketInput {
   readonly message: string;
 }
 
+export type TriageRoute = Pick<TicketRoute, 'type'>;
+
 export type TriageResult =
   | {
       readonly status: 'draft_pending_approval';
       readonly ticketId: string;
-      readonly route: TicketRoute;
+      readonly route: TriageRoute;
       readonly approvalId: string;
       readonly draft: string;
     }
   | {
       readonly status: 'diagnostic_draft';
       readonly ticketId: string;
-      readonly route: TicketRoute;
+      readonly route: TriageRoute;
       readonly approvalId: string;
       readonly escalationId: string;
       readonly draft: string;
@@ -35,14 +37,14 @@ export type TriageResult =
   | {
       readonly status: 'escalated';
       readonly ticketId: string;
-      readonly route: TicketRoute;
+      readonly route: TriageRoute;
       readonly escalationId: string;
       readonly summary: string;
     }
   | {
       readonly status: 'action_pending_approval';
       readonly ticketId: string;
-      readonly route: TicketRoute;
+      readonly route: TriageRoute;
       readonly approvalId: string;
       readonly action: ActionProposal;
     };
@@ -87,6 +89,7 @@ export class TriageTicketUseCase {
 
   async execute(input: TriageTicketInput): Promise<TriageResult> {
     const route = await this.router.route(input.message);
+    const publicRoute: TriageRoute = { type: route.type };
     const ticketId = input.ticketId ?? this.generateId();
 
     switch (route.type) {
@@ -103,7 +106,13 @@ export class TriageTicketUseCase {
             actionPayload: null,
           },
         });
-        return { status: 'draft_pending_approval', ticketId, route, approvalId, draft };
+        return {
+          status: 'draft_pending_approval',
+          ticketId,
+          route: publicRoute,
+          approvalId,
+          draft,
+        };
       }
 
       case 'technical': {
@@ -130,7 +139,7 @@ export class TriageTicketUseCase {
         return {
           status: 'diagnostic_draft',
           ticketId,
-          route,
+          route: publicRoute,
           approvalId,
           escalationId,
           draft,
@@ -152,7 +161,7 @@ export class TriageTicketUseCase {
             reason: 'complaint',
           },
         });
-        return { status: 'escalated', ticketId, route, escalationId, summary };
+        return { status: 'escalated', ticketId, route: publicRoute, escalationId, summary };
       }
 
       case 'action': {
@@ -174,7 +183,7 @@ export class TriageTicketUseCase {
         return {
           status: 'action_pending_approval',
           ticketId,
-          route,
+          route: publicRoute,
           approvalId,
           action,
         };

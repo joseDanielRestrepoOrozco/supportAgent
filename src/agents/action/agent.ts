@@ -46,6 +46,7 @@ export function createActionAgent({
     maxSteps: config.maxSteps,
     tools: createActionTools(store),
     instructions: ACTION_SYSTEM_PROMPT,
+    observationName: 'propose-support-action',
     observability,
   });
 

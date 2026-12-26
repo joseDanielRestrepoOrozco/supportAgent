@@ -2,6 +2,7 @@ export {
   ConfigError,
   DEFAULT_DATABASE_URL,
   DEFAULT_EMBEDDING_MODEL,
+  DEFAULT_LANGFUSE_BASE_URL,
   DEFAULT_MAX_STEPS,
   DEFAULT_MODEL,
   DEFAULT_RERANK_MODEL,
@@ -11,12 +12,15 @@ export {
   loadConfig,
   loadDatabaseConfig,
   loadIngestionConfig,
+  loadLangfuseConfig,
   loadWeaviateConfig,
   type AppConfig,
   type DatabaseConfig,
   type IngestionConfig,
+  type LangfuseConfig,
   type WeaviateConfig,
 } from './config.js';
+export { maskLangfuseData, startLangfuseTracing, type LangfuseTracing } from './langfuse.js';
 export {
   ConsoleObservability,
   type ConsoleObservabilityOptions,

@@ -52,6 +52,7 @@ export {
   TriageTicketUseCase,
   type TriageAgents,
   type TriageResult,
+  type TriageRoute,
   type TriageTicketDependencies,
   type TriageTicketInput,
 } from './triage/ticket-triage.js';

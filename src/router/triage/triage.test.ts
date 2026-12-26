@@ -245,10 +245,13 @@ describe('TriageTicketUseCase', () => {
     expect(result).toEqual({
       status: 'draft_pending_approval',
       ticketId: 'ticket-1',
-      route: faqRoute,
+      route: { type: 'faq' },
       approvalId: 'generated-1',
       draft: 'FAQ draft',
     });
+    expect(result.route).not.toHaveProperty('confidence');
+    expect(result.route).not.toHaveProperty('probabilities');
+    expect(result.route).not.toHaveProperty('needsReview');
     expect(agents.faq.answer).toHaveBeenCalledWith('How do I reset my password?');
     expect(agents.diagnostic.answer).not.toHaveBeenCalled();
     expect(agents.action.propose).not.toHaveBeenCalled();
@@ -280,6 +283,7 @@ describe('TriageTicketUseCase', () => {
     expect(result).toMatchObject({
       status: 'diagnostic_draft',
       ticketId: 'ticket-2',
+      route: { type: 'technical' },
       approvalId: 'generated-1',
       escalationId: 'generated-2',
       draft: 'Diagnostic draft',
@@ -317,7 +321,7 @@ describe('TriageTicketUseCase', () => {
     expect(result).toEqual({
       status: 'escalated',
       ticketId: 'ticket-3',
-      route: complaintRoute,
+      route: { type: 'complaint' },
       escalationId: 'generated-1',
       summary: 'Complaint from customer Acme Corp (pro): This is unacceptable, I want to cancel.',
     });
@@ -350,7 +354,7 @@ describe('TriageTicketUseCase', () => {
     expect(result).toEqual({
       status: 'action_pending_approval',
       ticketId: 'ticket-4',
-      route: actionRoute,
+      route: { type: 'action' },
       approvalId: 'generated-1',
       action: proposal,
     });

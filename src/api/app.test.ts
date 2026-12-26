@@ -4,19 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AppError,
   type ApprovalRecord,
-  type TicketRoute,
   type TriageResult,
+  type TriageRoute,
 } from '../router/index.js';
 import { createApp, type AppDependencies } from './app.js';
 
 const servers: Server[] = [];
 
-const defaultRoute: TicketRoute = {
-  type: 'faq',
-  confidence: 0.9,
-  probabilities: { faq: 0.9, technical: 0.04, complaint: 0.03, action: 0.03 },
-  needsReview: false,
-};
+const defaultRoute: TriageRoute = { type: 'faq' };
 
 async function startApp(overrides: Partial<AppDependencies> = {}): Promise<string> {
   const server = createApp({
