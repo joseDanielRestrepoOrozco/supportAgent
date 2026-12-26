@@ -104,7 +104,7 @@ const route = await router.route('Me cobraron dos veces la factura de marzo.');
 // { type: 'action', confidence, probabilities, needsReview }
 ```
 
-`src/api/main.ts` ya conecta este router: cada `POST /rag/query` lo llama antes del agente RAG y
+`src/index.ts` ya conecta este router: cada `POST /rag/query` lo llama antes del agente RAG y
 devuelve la clasificación junto con la respuesta.
 
 To use Jev (or any service speaking `/v1/systemone`), set `ROUTER_BASE_URL`, `ROUTER_API_KEY` and

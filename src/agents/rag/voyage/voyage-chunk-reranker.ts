@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { ChunkReranker, RankedChunk, RetrievedChunk } from '../types.js';
 import { postVoyage, type FetchLike } from './voyage-http.js';
 
@@ -7,14 +8,14 @@ export interface VoyageChunkRerankerOptions {
   readonly fetchFn?: FetchLike;
 }
 
-interface VoyageRerankItem {
-  readonly index?: unknown;
-  readonly relevance_score?: unknown;
-}
-
-interface VoyageRerankResponse {
-  readonly data?: VoyageRerankItem[];
-}
+const responseSchema = z.object({
+  data: z.array(
+    z.object({
+      index: z.number(),
+      relevance_score: z.number(),
+    }),
+  ),
+});
 
 export class VoyageChunkReranker implements ChunkReranker {
   private readonly apiKey: string;
@@ -49,15 +50,12 @@ export class VoyageChunkReranker implements ChunkReranker {
       this.fetchFn,
     );
 
-    const payload = (await response.json()) as VoyageRerankResponse;
-    if (!Array.isArray(payload.data)) {
-      throw new Error('Voyage rerank response did not include results.');
+    const parsed = responseSchema.safeParse(await response.json());
+    if (!parsed.success) {
+      throw new Error('Voyage rerank response contains an invalid result.');
     }
 
-    return payload.data.slice(0, topK).map((item) => {
-      if (typeof item.index !== 'number' || typeof item.relevance_score !== 'number') {
-        throw new Error('Voyage rerank response contains an invalid result.');
-      }
+    return parsed.data.data.slice(0, topK).map((item) => {
       const chunk = chunks[item.index];
       if (chunk === undefined) {
         throw new Error('Voyage rerank response contains an out-of-range index.');

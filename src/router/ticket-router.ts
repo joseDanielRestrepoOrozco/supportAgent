@@ -1,7 +1,9 @@
+import { z } from 'zod';
 import type { ChoiceClassifier, ChoiceQuestion } from './classifier.js';
 
 export const TICKET_TYPES = ['faq', 'technical', 'complaint', 'action'] as const;
-export type TicketType = (typeof TICKET_TYPES)[number];
+const ticketTypeSchema = z.enum(TICKET_TYPES);
+export type TicketType = z.infer<typeof ticketTypeSchema>;
 
 export const TICKET_QUESTION: ChoiceQuestion = {
   id: 'ticket_type',
@@ -30,22 +32,19 @@ export interface TicketRouterOptions {
   readonly minConfidence: number;
 }
 
-function isTicketType(value: string): value is TicketType {
-  return (TICKET_TYPES as readonly string[]).includes(value);
-}
-
 export function createTicketRouter(options: TicketRouterOptions): TicketRouter {
   const { classifier, minConfidence } = options;
 
   return {
     async route(ticket) {
       const decision = await classifier.decide(ticket, TICKET_QUESTION);
-      if (!isTicketType(decision.choice)) {
+      const type = ticketTypeSchema.safeParse(decision.choice);
+      if (!type.success) {
         throw new Error(`Unknown ticket type "${decision.choice}".`);
       }
 
       return {
-        type: decision.choice,
+        type: type.data,
         confidence: decision.confidence,
         probabilities: {
           faq: decision.probabilities.faq ?? 0,

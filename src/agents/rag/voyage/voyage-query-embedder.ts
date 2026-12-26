@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { QueryEmbedder } from '../types.js';
 import { postVoyage, type FetchLike } from './voyage-http.js';
 
@@ -7,9 +8,13 @@ export interface VoyageQueryEmbedderOptions {
   readonly fetchFn?: FetchLike;
 }
 
-interface VoyageQueryEmbeddingResponse {
-  readonly data?: { readonly data?: { readonly embedding?: unknown }[] }[];
-}
+const responseSchema = z.object({
+  data: z.array(
+    z.object({
+      data: z.array(z.object({ embedding: z.array(z.number()) })),
+    }),
+  ),
+});
 
 export class VoyageQueryEmbedder implements QueryEmbedder {
   private readonly apiKey: string;
@@ -34,9 +39,9 @@ export class VoyageQueryEmbedder implements QueryEmbedder {
       this.fetchFn,
     );
 
-    const payload = (await response.json()) as VoyageQueryEmbeddingResponse;
-    const embedding = payload.data?.[0]?.data?.[0]?.embedding;
-    if (!Array.isArray(embedding) || !embedding.every((value) => typeof value === 'number')) {
+    const parsed = responseSchema.safeParse(await response.json());
+    const embedding = parsed.success ? parsed.data.data[0]?.data[0]?.embedding : undefined;
+    if (embedding === undefined) {
       throw new Error('Voyage query embedding response is invalid.');
     }
 

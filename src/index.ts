@@ -1,12 +1,15 @@
-import { createRagAgent } from '../agents/rag/index.js';
-import { loadRouterConfig } from '../core/config.js';
-import { createTicketRouter, LayaClassifier } from '../router/index.js';
-import { createApp } from './app.js';
+import { z } from 'zod';
+import { createRagAgent } from './agents/rag/index.js';
+import { createApp } from './api/app.js';
+import { loadRouterConfig } from './core/config.js';
+import { createTicketRouter, LayaClassifier } from './router/index.js';
 
-const port = Number(process.env.PORT ?? 3000);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error('PORT must be an integer between 1 and 65535.');
-}
+const port = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(65535)
+  .parse(process.env.PORT ?? 3000);
 
 const routerConfig = loadRouterConfig();
 const router = createTicketRouter({

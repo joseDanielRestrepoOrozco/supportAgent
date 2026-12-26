@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { ChoiceClassifier, ChoiceDecision, ChoiceQuestion } from './classifier.js';
 
 export interface LayaClassifierOptions {
@@ -8,20 +9,29 @@ export interface LayaClassifierOptions {
   readonly fetch?: typeof fetch;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+const errorDetailSchema = z.union([
+  z.object({ detail: z.string() }).transform(({ detail }) => detail),
+  z.object({ error: z.object({ message: z.string() }) }).transform(({ error }) => error.message),
+]);
+
+const probabilitySchema = z.number().min(0).max(1);
+
+const answerSchema = z.object({
+  choice: z.string(),
+  probabilities: z.record(z.string(), probabilitySchema),
+  answer_confidence: probabilitySchema.optional(),
+  confidence: probabilitySchema.optional(),
+});
+
+const responseSchema = z.object({
+  answers: z.record(z.string(), answerSchema),
+});
 
 async function readErrorDetail(response: Response): Promise<string> {
   try {
-    const body: unknown = await response.json();
-    if (isRecord(body)) {
-      if (typeof body.detail === 'string') {
-        return body.detail;
-      }
-      if (isRecord(body.error) && typeof body.error.message === 'string') {
-        return body.error.message;
-      }
+    const parsed = errorDetailSchema.safeParse(await response.json());
+    if (parsed.success) {
+      return parsed.data;
     }
   } catch {
     // Non-JSON error bodies fall back to the status line.
@@ -30,48 +40,34 @@ async function readErrorDetail(response: Response): Promise<string> {
 }
 
 function parseDecision(payload: unknown, question: ChoiceQuestion): ChoiceDecision {
-  if (!isRecord(payload) || !isRecord(payload.answers)) {
-    throw new Error('Laya response is missing an answers object.');
+  const parsed = responseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new Error('Laya returned a malformed response.');
   }
 
-  const answer = payload.answers[question.id];
-  if (!isRecord(answer)) {
+  const answer = parsed.data.answers[question.id];
+  if (answer === undefined) {
     throw new Error(`Laya response is missing the answer for "${question.id}".`);
   }
-
-  const { choice, probabilities } = answer;
-  if (typeof choice !== 'string' || !(choice in question.criteria)) {
+  if (!(answer.choice in question.criteria)) {
     throw new Error(`Laya returned an unexpected choice for "${question.id}".`);
-  }
-  if (!isRecord(probabilities)) {
-    throw new Error(`Laya response is missing probabilities for "${question.id}".`);
-  }
-
-  const normalized: Record<string, number> = {};
-  for (const label of Object.keys(question.criteria)) {
-    const probability = probabilities[label];
-    if (
-      typeof probability !== 'number'
-      || !Number.isFinite(probability)
-      || probability < 0
-      || probability > 1
-    ) {
-      throw new Error(`Laya returned an invalid probability for "${question.id}.${label}".`);
-    }
-    normalized[label] = probability;
   }
 
   const confidence = answer.answer_confidence ?? answer.confidence;
-  if (
-    typeof confidence !== 'number'
-    || !Number.isFinite(confidence)
-    || confidence < 0
-    || confidence > 1
-  ) {
+  if (confidence === undefined) {
     throw new Error(`Laya returned an invalid confidence for "${question.id}".`);
   }
 
-  return { choice, confidence, probabilities: normalized };
+  const probabilities: Record<string, number> = {};
+  for (const label of Object.keys(question.criteria)) {
+    const probability = answer.probabilities[label];
+    if (probability === undefined) {
+      throw new Error(`Laya returned an invalid probability for "${question.id}.${label}".`);
+    }
+    probabilities[label] = probability;
+  }
+
+  return { choice: answer.choice, confidence, probabilities };
 }
 
 export class LayaClassifier implements ChoiceClassifier {
@@ -122,7 +118,6 @@ export class LayaClassifier implements ChoiceClassifier {
       );
     }
 
-    const payload: unknown = await response.json();
-    return parseDecision(payload, question);
+    return parseDecision(await response.json(), question);
   }
 }

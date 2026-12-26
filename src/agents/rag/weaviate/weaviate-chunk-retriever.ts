@@ -1,34 +1,22 @@
 import type { WeaviateClient } from '@weaviate/node';
+import { z } from 'zod';
 import type { ChunkRetriever, RetrievedChunk } from '../types.js';
 import { DOCUMENT_CHUNKS_COLLECTION, type DocumentChunkProperties } from './document-chunks.js';
 
-interface RawChunkProperties {
-  readonly sectionId?: unknown;
-  readonly heading?: unknown;
-  readonly level?: unknown;
-  readonly chunkIndex?: unknown;
-  readonly content?: unknown;
-}
+const propertiesSchema = z.object({
+  sectionId: z.string(),
+  heading: z.string(),
+  level: z.number(),
+  chunkIndex: z.number(),
+  content: z.string(),
+});
 
-function toRetrievedChunk(id: string, properties: RawChunkProperties): RetrievedChunk {
-  if (
-    typeof properties.sectionId !== 'string'
-    || typeof properties.heading !== 'string'
-    || typeof properties.level !== 'number'
-    || typeof properties.chunkIndex !== 'number'
-    || typeof properties.content !== 'string'
-  ) {
+function toRetrievedChunk(id: string, properties: unknown): RetrievedChunk {
+  const parsed = propertiesSchema.safeParse(properties);
+  if (!parsed.success) {
     throw new Error('Weaviate returned a chunk with missing or invalid properties.');
   }
-
-  return {
-    id,
-    sectionId: properties.sectionId,
-    heading: properties.heading,
-    level: properties.level,
-    chunkIndex: properties.chunkIndex,
-    content: properties.content,
-  };
+  return { id, ...parsed.data };
 }
 
 export class WeaviateChunkRetriever implements ChunkRetriever {

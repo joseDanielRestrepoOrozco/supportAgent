@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { LlmTool } from '../../../core/llm/index.js';
 
 export interface CurrentTimeInput {
@@ -9,6 +10,10 @@ export interface CurrentTimeOutput {
   readonly timeZone: string;
   readonly localTime: string;
 }
+
+const inputSchema = z.object({
+  timeZone: z.string().optional(),
+});
 
 export function createCurrentTimeTool(
   now: () => Date = () => new Date(),
@@ -29,7 +34,8 @@ export function createCurrentTimeTool(
       additionalProperties: false,
     },
     execute(input) {
-      const timeZone = input.timeZone?.trim() || 'UTC';
+      const { timeZone: requestedTimeZone } = inputSchema.parse(input);
+      const timeZone = requestedTimeZone?.trim() || 'UTC';
       const date = now();
 
       let formatter: Intl.DateTimeFormat;

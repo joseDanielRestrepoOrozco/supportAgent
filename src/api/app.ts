@@ -1,4 +1,5 @@
 import express, { type Express } from 'express';
+import { z } from 'zod';
 import type { RagAgent } from '../agents/rag/index.js';
 import type { TicketRouter } from '../router/index.js';
 
@@ -6,6 +7,10 @@ export interface AppDependencies {
   readonly agent: Pick<RagAgent, 'answer'>;
   readonly router: TicketRouter;
 }
+
+const queryRequestSchema = z.object({
+  prompt: z.string().refine((prompt) => prompt.trim().length > 0),
+});
 
 export function createApp({ agent, router }: AppDependencies): Express {
   const app = express();
@@ -16,13 +21,12 @@ export function createApp({ agent, router }: AppDependencies): Express {
   });
 
   app.post('/rag/query', async (request, response) => {
-    const body: unknown = request.body;
-    const prompt =
-      typeof body === 'object' && body !== null && 'prompt' in body ? body.prompt : undefined;
-    if (typeof prompt !== 'string' || prompt.trim().length === 0) {
+    const parsedBody = queryRequestSchema.safeParse(request.body);
+    if (!parsedBody.success) {
       response.status(400).json({ error: 'prompt must be a non-empty string.' });
       return;
     }
+    const { prompt } = parsedBody.data;
 
     try {
       const route = await router.route(prompt);

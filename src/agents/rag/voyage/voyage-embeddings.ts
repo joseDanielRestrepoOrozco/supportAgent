@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { postVoyage, type FetchLike } from './voyage-http.js';
 
 export interface VoyageChunk {
@@ -11,56 +12,38 @@ export interface VoyageEmbeddingsConfig {
   readonly model: string;
 }
 
-interface VoyageChunkPayload {
-  readonly embedding?: unknown;
-  readonly index?: unknown;
-  readonly text?: unknown;
-}
+const chunkSchema = z.object({
+  text: z.string(),
+  embedding: z.array(z.number()),
+  index: z.number().optional(),
+});
 
-interface VoyageDocumentPayload {
-  readonly data?: VoyageChunkPayload[];
-  readonly index?: unknown;
-}
+const documentSchema = z.object({
+  data: z.array(chunkSchema),
+  index: z.number().optional(),
+});
 
-interface VoyageResponsePayload {
-  readonly data?: VoyageDocumentPayload[];
-}
+const responseSchema = z.object({
+  data: z.array(documentSchema),
+});
 
-function parseChunks(document: VoyageDocumentPayload): VoyageChunk[] {
-  const rawChunks = document.data;
-  if (!Array.isArray(rawChunks)) {
-    throw new Error('Voyage response did not include chunk embeddings.');
-  }
-
-  return rawChunks.map((chunk, position) => {
-    if (
-      typeof chunk.text !== 'string'
-      || !Array.isArray(chunk.embedding)
-      || !chunk.embedding.every((value) => typeof value === 'number')
-    ) {
-      throw new Error('Voyage response contains an invalid chunk embedding.');
-    }
-
-    return {
-      index: typeof chunk.index === 'number' ? chunk.index : position,
-      text: chunk.text,
-      embedding: chunk.embedding as number[],
-    };
-  });
-}
-
-function parseDocuments(payload: VoyageResponsePayload, expected: number): VoyageChunk[][] {
-  if (!Array.isArray(payload.data) || payload.data.length !== expected) {
+function parseDocuments(payload: unknown, expected: number): VoyageChunk[][] {
+  const parsed = responseSchema.safeParse(payload);
+  if (!parsed.success || parsed.data.data.length !== expected) {
     throw new Error('Voyage response did not include an embedding for every document.');
   }
 
   const results: VoyageChunk[][] = Array.from({ length: expected });
-  payload.data.forEach((document, position) => {
-    const index = typeof document.index === 'number' ? document.index : position;
+  parsed.data.data.forEach((document, position) => {
+    const index = document.index ?? position;
     if (index < 0 || index >= expected) {
       throw new Error('Voyage response contains an out-of-range document index.');
     }
-    results[index] = parseChunks(document);
+    results[index] = document.data.map((chunk, chunkPosition) => ({
+      index: chunk.index ?? chunkPosition,
+      text: chunk.text,
+      embedding: chunk.embedding,
+    }));
   });
 
   return results;
@@ -85,5 +68,5 @@ export async function embedDocumentsChunks(
     fetchFn,
   );
 
-  return parseDocuments((await response.json()) as VoyageResponsePayload, contents.length);
+  return parseDocuments(await response.json(), contents.length);
 }

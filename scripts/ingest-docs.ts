@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { connectToLocal } from '@weaviate/node';
+import { z } from 'zod';
 import { embedDocumentsChunks } from '../src/agents/rag/voyage/voyage-embeddings.js';
 import { loadIngestionConfig, loadWeaviateConfig } from '../src/core/config.js';
 import {
@@ -38,12 +39,21 @@ export function batchSections(
   return batches;
 }
 
+const sectionsSchema = z.array(
+  z.object({
+    id: z.string(),
+    level: z.number(),
+    heading: z.string(),
+    content: z.string(),
+  }),
+);
+
 function readSections(path: string): DocumentSection[] {
-  const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  if (!Array.isArray(parsed)) {
+  const parsed = sectionsSchema.safeParse(JSON.parse(readFileSync(path, 'utf8')));
+  if (!parsed.success) {
     throw new Error(`${path} must contain a JSON array of sections.`);
   }
-  return parsed as DocumentSection[];
+  return parsed.data;
 }
 
 async function main(): Promise<void> {

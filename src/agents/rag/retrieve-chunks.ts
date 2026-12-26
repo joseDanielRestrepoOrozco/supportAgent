@@ -1,7 +1,10 @@
+import { z } from 'zod';
 import type { ChunkReranker, ChunkRetriever, QueryEmbedder, RankedChunk } from './types.js';
 
 const HYBRID_SEARCH_LIMIT = 20;
 const RERANK_TOP_K = 5;
+
+const querySchema = z.string().trim().min(1, 'Query must not be empty.');
 
 export interface RetrieveChunksRequest {
   readonly query: string;
@@ -23,11 +26,7 @@ export class RetrieveChunksUseCase {
   }
 
   async execute(request: RetrieveChunksRequest): Promise<readonly RankedChunk[]> {
-    const query = request.query.trim();
-    if (query.length === 0) {
-      throw new Error('Query must not be empty.');
-    }
-
+    const query = querySchema.parse(request.query);
     const queryVector = await this.queryEmbedder.embed(query);
     const candidates = await this.chunkRetriever.hybridSearch(
       query,

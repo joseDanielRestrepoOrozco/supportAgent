@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { RetrieveChunksUseCase } from '../retrieve-chunks.js';
 import type { LlmTool } from '../../../core/llm/index.js';
 import type { RankedChunk } from '../types.js';
@@ -9,6 +10,10 @@ export interface RagSearchInput {
 export interface RagSearchOutput {
   readonly chunks: readonly RankedChunk[];
 }
+
+const inputSchema = z.object({
+  query: z.string({ error: 'query must be a string.' }),
+});
 
 export function createRagSearchTool(
   retrieveChunks: Pick<RetrieveChunksUseCase, 'execute'>,
@@ -29,11 +34,8 @@ export function createRagSearchTool(
       additionalProperties: false,
     },
     async execute(input) {
-      if (typeof input.query !== 'string') {
-        throw new Error('query must be a string.');
-      }
-
-      const chunks = await retrieveChunks.execute({ query: input.query });
+      const { query } = inputSchema.parse(input);
+      const chunks = await retrieveChunks.execute({ query });
       return { chunks };
     },
   };
