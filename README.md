@@ -27,22 +27,22 @@ pnpm dev  # starts the API on http://localhost:3000
 
 ## Scripts
 
-| Script                | Description                                      |
-| --------------------- | ------------------------------------------------ |
+| Script                | Description                                                    |
+| --------------------- | -------------------------------------------------------------- |
 | `pnpm dev`            | Start the Express API in watch mode with environment variables |
-| `pnpm build`          | Compile TypeScript to `dist/`                    |
-| `pnpm start`          | Start the compiled Express API                   |
-| `pnpm typecheck`      | Type-check with `tsc --noEmit`                   |
-| `pnpm lint`           | Lint with Oxlint                                 |
-| `pnpm lint:fix`       | Lint and auto-fix with Oxlint                    |
-| `pnpm format`         | Format with Oxfmt                                |
-| `pnpm format:check`   | Check formatting with Oxfmt                      |
-| `pnpm test`           | Run unit tests with Vitest                       |
-| `pnpm db:migrate`     | Apply pending PostgreSQL migrations              |
-| `pnpm db:seed`        | Seed demo customers, logs and resolved tickets   |
-| `pnpm ingest:docs`    | Embed sections with Voyage and store chunks      |
-| `pnpm weaviate:check` | Check the local Weaviate connection is ready     |
-| `pnpm check`          | Run typecheck, lint, format check, and tests     |
+| `pnpm build`          | Compile TypeScript to `dist/`                                  |
+| `pnpm start`          | Start the compiled Express API                                 |
+| `pnpm typecheck`      | Type-check with `tsc --noEmit`                                 |
+| `pnpm lint`           | Lint with Oxlint                                               |
+| `pnpm lint:fix`       | Lint and auto-fix with Oxlint                                  |
+| `pnpm format`         | Format with Oxfmt                                              |
+| `pnpm format:check`   | Check formatting with Oxfmt                                    |
+| `pnpm test`           | Run unit tests with Vitest                                     |
+| `pnpm db:migrate`     | Apply pending PostgreSQL migrations                            |
+| `pnpm db:seed`        | Seed demo customers, logs and resolved tickets                 |
+| `pnpm ingest:docs`    | Embed sections with Voyage and store chunks                    |
+| `pnpm weaviate:check` | Check the local Weaviate connection is ready                   |
+| `pnpm check`          | Run typecheck, lint, format check, and tests                   |
 
 ## Architecture
 
@@ -52,7 +52,7 @@ src/
 │   ├── faq/          # Agente FAQ (RAG + search_kb)
 │   ├── diagnostic/   # Agente de diagnóstico técnico
 │   ├── action/       # Agente de propuestas de acción
-│   ├── support-tools.ts  # Tools de solo lectura compartidas (customer, logs, similares)
+│   ├── shared/       # Tools de solo lectura compartidas (customer, logs, similares)
 │   └── index.ts      # Composición de los agentes
 ├── api/              # Aplicación Express (rutas, entrada HTTP)
 ├── core/             # Configuración, observabilidad y core/llm (abstracción LLM)
@@ -136,7 +136,7 @@ and pass it to `createTicketRouter`; the ticket logic and callers stay unchanged
 
 ## Adding a tool
 
-Implementa el tool en `src/agents/support-tools.ts` (si es compartido) o en la carpeta del
+Implementa el tool en `src/agents/shared/support-tools.ts` (si es compartido) o en la carpeta del
 agente que corresponda, y registralo en `src/agents/<caso>/tools.ts`:
 
 ```ts

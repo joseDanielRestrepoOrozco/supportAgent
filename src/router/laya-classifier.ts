@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ChoiceClassifier, ChoiceDecision, ChoiceQuestion } from './classifier.js';
+import AppError from './errors.js';
 
 export interface LayaClassifierOptions {
   readonly baseUrl: string;
@@ -105,12 +106,26 @@ export class LayaClassifier implements ChoiceClassifier {
       headers.authorization = `Bearer ${this.apiKey}`;
     }
 
-    const response = await this.fetchFn(`${this.baseUrl}/v1/systemone`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
+    let response: Response;
+    try {
+      response = await this.fetchFn(`${this.baseUrl}/v1/systemone`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch (error) {
+      if (
+        error instanceof Error
+        && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      ) {
+        throw new AppError(
+          503,
+          `Ticket classification service timed out after ${this.timeoutMs}ms.`,
+        );
+      }
+      throw new AppError(503, 'Ticket classification service is unavailable.');
+    }
 
     if (!response.ok) {
       throw new Error(

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { SupportDataReader } from '../router/store.js';
-import type { Customer } from '../router/types.js';
+import type { SupportDataReader } from '../../router/store.js';
+import type { Customer } from '../../router/types.js';
 import {
   createGetCustomerTool,
   createGetServiceLogsTool,

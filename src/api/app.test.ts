@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TicketRoute } from '../router/ticket-router.js';
 import type { TriageResult } from '../router/ticket-triage.js';
 import type { ApprovalRecord } from '../router/types.js';
+import AppError from '../router/errors.js';
 import { createApp, type AppDependencies } from './app.js';
 
 const servers: Server[] = [];
@@ -120,6 +121,27 @@ describe('API', () => {
       body: JSON.stringify({ customerId: 'cust-1', message: '   ' }),
     });
     expect(badResponse.status).toBe(400);
+  });
+
+  it('returns 503 when the ticket classifier is unavailable', async () => {
+    const execute = vi.fn(async () => {
+      throw new AppError(503, 'Ticket classification service is unavailable.');
+    });
+    const baseUrl = await startApp({ triage: { execute } });
+
+    const response = await fetch(`${baseUrl}/tickets/triage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        customerId: 'cust-1',
+        message: 'How do I reset my password?',
+      }),
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: 'Ticket classification service is unavailable.',
+    });
   });
 
   it('returns an approval decision and enforces id validation', async () => {

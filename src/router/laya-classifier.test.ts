@@ -111,6 +111,37 @@ describe('LayaClassifier', () => {
     );
   });
 
+  it('reports when the classification service is unavailable', async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError('fetch failed');
+    });
+    const classifier = new LayaClassifier({
+      baseUrl: 'http://laya.test',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+
+    await expect(classifier.decide('Hello', question)).rejects.toMatchObject({
+      statusCode: 503,
+      message: 'Ticket classification service is unavailable.',
+    });
+  });
+
+  it('reports a timeout when the classification service does not answer', async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new DOMException('The operation timed out.', 'TimeoutError');
+    });
+    const classifier = new LayaClassifier({
+      baseUrl: 'http://laya.test',
+      timeoutMs: 1500,
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+
+    await expect(classifier.decide('Hello', question)).rejects.toMatchObject({
+      statusCode: 503,
+      message: 'Ticket classification service timed out after 1500ms.',
+    });
+  });
+
   it('rejects malformed answers', async () => {
     const fetchMock = vi.fn(async () =>
       jsonResponse({
