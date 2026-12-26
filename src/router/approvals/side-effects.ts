@@ -1,4 +1,4 @@
-import type { ActionProposal } from './types.js';
+import type { ActionProposal } from '../shared/agents.js';
 
 export interface SideEffects {
   sendReply(ticketId: string, text: string): Promise<void>;

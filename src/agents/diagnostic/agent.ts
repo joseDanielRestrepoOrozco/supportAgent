@@ -1,8 +1,8 @@
 import type { AppConfig } from '../../core/config.js';
 import { OpenAiLlm } from '../../core/llm/index.js';
 import type { Observability } from '../../core/observability.js';
-import type { SupportDataReader } from '../../router/store.js';
-import type { TextAgent } from '../../router/types.js';
+import type { SupportDataReader } from '../../router/store/support-store.js';
+import type { TextAgent } from '../../router/shared/agents.js';
 import DIAGNOSTIC_SYSTEM_PROMPT from './prompt.js';
 import createDiagnosticTools from './tools.js';
 

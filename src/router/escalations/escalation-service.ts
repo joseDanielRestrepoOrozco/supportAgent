@@ -1,6 +1,6 @@
-import AppError from './errors.js';
-import type { SupportStore } from './store.js';
-import type { EscalationRecord, EscalationReviewOutcome } from './types.js';
+import AppError from '../shared/errors.js';
+import type { EscalationRecord, EscalationReviewOutcome } from './escalation.js';
+import type { SupportStore } from '../store/support-store.js';
 
 export default class EscalationService {
   private readonly store: Pick<SupportStore, 'reviewEscalation'>;

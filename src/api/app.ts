@@ -1,11 +1,14 @@
 import express, { type Express, type Response } from 'express';
 import { z } from 'zod';
-import type { TriageTicketUseCase } from '../router/index.js';
-import type { ApprovalService } from '../router/approval-service.js';
-import AppError from '../router/errors.js';
-import type EscalationService from '../router/escalation-service.js';
-import type MetricsService from '../router/metrics-service.js';
-import { APPROVAL_STATUSES, ESCALATION_REVIEW_OUTCOMES } from '../router/types.js';
+import {
+  AppError,
+  APPROVAL_STATUSES,
+  ESCALATION_REVIEW_OUTCOMES,
+  type ApprovalService,
+  type EscalationService,
+  type MetricsService,
+  type TriageTicketUseCase,
+} from '../router/index.js';
 
 export interface AppDependencies {
   readonly triage: Pick<TriageTicketUseCase, 'execute'>;
@@ -59,7 +62,6 @@ export function createApp(dependencies: AppDependencies): Express {
   });
 
   app.post('/tickets/triage', async (request, response) => {
-    
     const parsed = triageRequestSchema.safeParse(request.body);
     if (!parsed.success) {
       validationError(response, parsed.error);

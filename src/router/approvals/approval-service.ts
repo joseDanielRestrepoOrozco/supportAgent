@@ -1,8 +1,8 @@
+import AppError from '../shared/errors.js';
 import editDistance from './edit-distance.js';
-import AppError from './errors.js';
-import type { ApprovalStore } from './store.js';
+import type { ApprovalRecord, ApprovalStatus } from './approval.js';
 import type { SideEffects } from './side-effects.js';
-import type { ApprovalRecord, ApprovalStatus } from './types.js';
+import type { ApprovalStore } from '../store/support-store.js';
 
 export interface ApprovalDecisionInput {
   readonly decision: 'approve' | 'reject';

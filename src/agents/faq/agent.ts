@@ -2,7 +2,7 @@ import type { AppConfig } from '../../core/config.js';
 import { OpenAiLlm } from '../../core/llm/index.js';
 import type { Observability } from '../../core/observability.js';
 import type { RetrieveChunksUseCase } from '../../rag/retrieve-chunks.js';
-import type { TextAgent } from '../../router/types.js';
+import type { TextAgent } from '../../router/shared/agents.js';
 import FAQ_SYSTEM_PROMPT from './prompt.js';
 import createFaqTools from './tools.js';
 

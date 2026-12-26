@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { SaveTriageInput, SupportStore } from './store.js';
-import type { ActionAgent, ActionProposal, TextAgent, TicketStatus } from './types.js';
-import type { TicketRoute, TicketRouter } from './ticket-router.js';
+import type { TicketRoute, TicketRouter } from '../classification/ticket-router.js';
+import type { ActionAgent, ActionProposal, TextAgent } from '../shared/agents.js';
+import type { SaveTriageInput, SupportStore } from '../store/support-store.js';
+import type { TicketStatus } from './ticket.js';
 
 export interface TriageAgents {
   readonly faq: TextAgent;
@@ -87,7 +88,7 @@ export class TriageTicketUseCase {
   async execute(input: TriageTicketInput): Promise<TriageResult> {
     const route = await this.router.route(input.message);
     const ticketId = input.ticketId ?? this.generateId();
-    
+
     switch (route.type) {
       case 'faq': {
         const draft = await this.agents.faq.answer(input.message);

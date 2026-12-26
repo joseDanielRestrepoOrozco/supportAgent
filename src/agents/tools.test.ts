@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RetrieveChunksUseCase } from '../rag/retrieve-chunks.js';
-import type { SupportDataReader } from '../router/store.js';
+import type { SupportDataReader } from '../router/store/support-store.js';
 import createActionTools from './action/tools.js';
 import createDiagnosticTools from './diagnostic/tools.js';
 import createFaqTools from './faq/tools.js';

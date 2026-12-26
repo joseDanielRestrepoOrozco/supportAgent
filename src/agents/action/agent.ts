@@ -1,8 +1,12 @@
 import type { AppConfig } from '../../core/config.js';
 import { OpenAiLlm } from '../../core/llm/index.js';
 import type { Observability } from '../../core/observability.js';
-import type { SupportDataReader } from '../../router/store.js';
-import { actionProposalSchema, type ActionAgent, type ActionProposal } from '../../router/types.js';
+import type { SupportDataReader } from '../../router/store/support-store.js';
+import {
+  actionProposalSchema,
+  type ActionAgent,
+  type ActionProposal,
+} from '../../router/shared/agents.js';
 import ACTION_SYSTEM_PROMPT from './prompt.js';
 import createActionTools from './tools.js';
 

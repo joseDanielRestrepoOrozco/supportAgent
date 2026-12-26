@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ChoiceClassifier, ChoiceDecision, ChoiceQuestion } from './classifier.js';
-import AppError from './errors.js';
+import AppError from '../shared/errors.js';
 
 export interface LayaClassifierOptions {
   readonly baseUrl: string;

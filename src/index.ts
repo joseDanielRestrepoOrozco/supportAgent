@@ -3,12 +3,16 @@ import { Pool } from 'pg';
 import { createSupportAgents, type SupportAgents } from './agents/index.js';
 import { createApp } from './api/app.js';
 import { loadDatabaseConfig, loadRouterConfig } from './core/config.js';
-import { createTicketRouter, LayaClassifier, TriageTicketUseCase } from './router/index.js';
-import { ApprovalService } from './router/approval-service.js';
-import EscalationService from './router/escalation-service.js';
-import MetricsService from './router/metrics-service.js';
-import PostgresSupportStore from './router/postgres-store.js';
-import { createConsoleSideEffects } from './router/side-effects.js';
+import {
+  ApprovalService,
+  createConsoleSideEffects,
+  createTicketRouter,
+  EscalationService,
+  LayaClassifier,
+  MetricsService,
+  PostgresSupportStore,
+  TriageTicketUseCase,
+} from './router/index.js';
 
 const port = z.coerce
   .number()

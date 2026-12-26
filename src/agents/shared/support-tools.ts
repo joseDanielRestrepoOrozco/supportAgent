@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { LlmTool } from '../../core/llm/index.js';
-import type { SupportDataReader } from '../../router/store.js';
-import type { Customer, ServiceLog, SimilarTicket } from '../../router/types.js';
+import type { SupportDataReader } from '../../router/store/support-store.js';
+import type { Customer, ServiceLog, SimilarTicket } from '../../router/shared/support-data.js';
 
 export interface GetCustomerInput {
   readonly customerId: string;

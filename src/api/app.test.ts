@@ -1,10 +1,12 @@
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TicketRoute } from '../router/ticket-router.js';
-import type { TriageResult } from '../router/ticket-triage.js';
-import type { ApprovalRecord } from '../router/types.js';
-import AppError from '../router/errors.js';
+import {
+  AppError,
+  type ApprovalRecord,
+  type TicketRoute,
+  type TriageResult,
+} from '../router/index.js';
 import { createApp, type AppDependencies } from './app.js';
 
 const servers: Server[] = [];

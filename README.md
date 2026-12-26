@@ -57,7 +57,15 @@ src/
 ├── api/              # Aplicación Express (rutas, entrada HTTP)
 ├── core/             # Configuración, observabilidad y core/llm (abstracción LLM)
 ├── rag/              # Retrieval RAG, Voyage y Weaviate
-├── router/           # Agente router/triage, approvals, escalations, métricas y store PostgreSQL
+├── router/           # Flujo de tickets
+│   ├── classification/ # Clasificador (puerto + adaptador Laya) y ticket router
+│   ├── triage/       # Orquestación del triage y estados/contratos del ticket
+│   ├── approvals/    # Aprobaciones humanas, side effects y distancia de edición
+│   ├── escalations/  # Revisión de escalaciones
+│   ├── metrics/      # Resumen de métricas
+│   ├── store/        # Puertos de persistencia y adaptador PostgreSQL
+│   ├── shared/       # Contratos de agentes, datos de soporte y AppError
+│   └── index.ts      # Fachada del módulo
 db/migrations/        # Migraciones SQL de PostgreSQL
 scripts/              # Ingesta, migraciones, seed y chequeo de Weaviate
 ```
@@ -105,7 +113,8 @@ La API expone:
 ## Router de tickets
 
 `src/router/` classify a ticket into `faq | technical | complaint | action`. The domain only
-knows the `ChoiceClassifier` port (`src/router/classifier.ts`); `createTicketRouter` adds the
+knows the `ChoiceClassifier` port (`src/router/classification/classifier.ts`);
+`createTicketRouter` adds the
 ticket question, the confidence review threshold and the typed result.
 
 The shipped adapter is `LayaClassifier`, which calls Laya's `POST /v1/systemone` endpoint. That
@@ -127,7 +136,7 @@ const route = await router.route('Me cobraron dos veces la factura de marzo.');
 // { type: 'action', confidence, probabilities, needsReview }
 ```
 
-`src/router/ticket-triage.ts` es el agente router/orquestador: llama al clasificador y deriva cada
+`src/router/triage/ticket-triage.ts` es el agente router/orquestador: llama al clasificador y deriva cada
 ticket a `faq`, `diagnostic`, `action` o al escalamiento directo de `complaint`.
 
 To use Jev (or any service speaking `/v1/systemone`), set `ROUTER_BASE_URL`, `ROUTER_API_KEY` and

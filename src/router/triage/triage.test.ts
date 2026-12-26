@@ -1,21 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TriageTicketUseCase, type TriageAgents } from './ticket-triage.js';
-import type { TicketRoute, TicketRouter } from './ticket-router.js';
-import { ApprovalService } from './approval-service.js';
-import editDistance from './edit-distance.js';
-import EscalationService from './escalation-service.js';
-import type { SupportStore } from './store.js';
-import type {
-  ActionProposal,
-  ApprovalRecord,
-  Customer,
-  EscalationRecord,
-  MetricsSummary,
-  NewTicket,
-  ServiceLog,
-  SimilarTicket,
-  TicketStatus,
-} from './types.js';
+import type { TicketRoute, TicketRouter } from '../classification/ticket-router.js';
+import { ApprovalService } from '../approvals/approval-service.js';
+import editDistance from '../approvals/edit-distance.js';
+import type { ApprovalRecord } from '../approvals/approval.js';
+import EscalationService from '../escalations/escalation-service.js';
+import type { EscalationRecord } from '../escalations/escalation.js';
+import type { MetricsSummary } from '../metrics/metrics.js';
+import type { ActionProposal } from '../shared/agents.js';
+import type { Customer, ServiceLog, SimilarTicket } from '../shared/support-data.js';
+import type { SupportStore } from '../store/support-store.js';
+import type { NewTicket, TicketStatus } from './ticket.js';
 
 const faqRoute: TicketRoute = {
   type: 'faq',

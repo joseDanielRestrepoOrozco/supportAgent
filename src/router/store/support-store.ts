@@ -1,17 +1,12 @@
+import type { ApprovalRecord, ApprovalStatus, NewApproval } from '../approvals/approval.js';
 import type {
-  ApprovalRecord,
-  ApprovalStatus,
-  Customer,
   EscalationRecord,
   EscalationReviewOutcome,
-  MetricsSummary,
-  NewApproval,
   NewEscalation,
-  NewTicket,
-  ServiceLog,
-  SimilarTicket,
-  TicketStatus,
-} from './types.js';
+} from '../escalations/escalation.js';
+import type { MetricsSummary } from '../metrics/metrics.js';
+import type { Customer, ServiceLog, SimilarTicket } from '../shared/support-data.js';
+import type { NewTicket, TicketStatus } from '../triage/ticket.js';
 
 export interface SaveTriageInput {
   readonly ticket: NewTicket;

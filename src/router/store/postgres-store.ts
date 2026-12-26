@@ -1,19 +1,11 @@
 import { Pool, type QueryResultRow } from 'pg';
-import type { TicketType } from './ticket-router.js';
-import {
-  actionProposalSchema,
-  type ActionProposal,
-  type ApprovalKind,
-  type ApprovalRecord,
-  type ApprovalStatus,
-  type Customer,
-  type EscalationRecord,
-  type EscalationReviewOutcome,
-  type MetricsSummary,
-  type ServiceLog,
-  type SimilarTicket,
-} from './types.js';
-import type { ResolveApprovalInput, SaveTriageInput, SupportStore } from './store.js';
+import type { TicketType } from '../classification/ticket-router.js';
+import type { ApprovalKind, ApprovalRecord, ApprovalStatus } from '../approvals/approval.js';
+import type { EscalationRecord, EscalationReviewOutcome } from '../escalations/escalation.js';
+import type { MetricsSummary } from '../metrics/metrics.js';
+import { actionProposalSchema, type ActionProposal } from '../shared/agents.js';
+import type { Customer, ServiceLog, SimilarTicket } from '../shared/support-data.js';
+import type { ResolveApprovalInput, SaveTriageInput, SupportStore } from './support-store.js';
 
 interface CustomerRow extends QueryResultRow {
   readonly id: string;

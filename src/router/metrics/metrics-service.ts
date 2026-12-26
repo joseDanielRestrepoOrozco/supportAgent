@@ -1,5 +1,5 @@
-import type { SupportStore } from './store.js';
-import type { MetricsSummary } from './types.js';
+import type { MetricsSummary } from './metrics.js';
+import type { SupportStore } from '../store/support-store.js';
 
 export default class MetricsService {
   private readonly store: Pick<SupportStore, 'getMetrics'>;
