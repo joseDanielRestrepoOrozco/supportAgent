@@ -19,5 +19,23 @@ services:
       PERSISTENCE_DATA_PATH: '/var/lib/weaviate'
       CLUSTER_HOSTNAME: 'node1'
 
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: support
+      POSTGRES_DB: support_agent
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U support -d support_agent']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: on-failure:0
+
 volumes:
   weaviate_data:
+  postgres_data:

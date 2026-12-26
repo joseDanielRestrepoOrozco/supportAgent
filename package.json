@@ -15,6 +15,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "split:docs": "tsx scripts/split-docs.ts",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate-db.ts",
+    "db:seed": "node --env-file-if-exists=.env --import tsx scripts/seed-db.ts",
     "ingest:docs": "node --env-file-if-exists=.env --import tsx scripts/ingest-docs.ts",
     "weaviate:check": "node --env-file-if-exists=.env --import tsx scripts/check-weaviate.ts",
     "test": "vitest run",
@@ -25,11 +27,13 @@
     "@weaviate/node": "^3.16.0",
     "express": "^5.1.0",
     "openai": "^7.82.1",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "tsx": "^4.23.16",

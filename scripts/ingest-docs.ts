@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { connectToLocal } from '@weaviate/node';
 import { z } from 'zod';
-import { embedDocumentsChunks } from '../src/agents/rag/voyage/voyage-embeddings.js';
+import { embedDocumentsChunks } from '../src/rag/voyage/voyage-embeddings.js';
 import { loadIngestionConfig, loadWeaviateConfig } from '../src/core/config.js';
 import {
   DOCUMENT_CHUNKS_COLLECTION,
   ensureDocumentChunksCollection,
   toWeaviateObjects,
   type DocumentSection,
-} from '../src/agents/rag/weaviate/document-chunks.js';
+} from '../src/rag/weaviate/document-chunks.js';
 
 const MAX_BATCH_CHARS = 20_000;
 

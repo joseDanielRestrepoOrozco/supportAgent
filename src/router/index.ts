@@ -9,3 +9,10 @@ export {
   type TicketRouterOptions,
   type TicketType,
 } from './ticket-router.js';
+export {
+  TriageTicketUseCase,
+  type TriageAgents,
+  type TriageResult,
+  type TriageTicketDependencies,
+  type TriageTicketInput,
+} from './ticket-triage.js';

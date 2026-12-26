@@ -2,12 +2,14 @@
 
 A TypeScript AI agent scaffolded with Clean Architecture and the official [OpenAI Node.js SDK](https://github.com/openai/openai-node) using the Responses API.
 
-The agent runs a bounded multi-step tool loop and ships with a sample `current_time` tool.
+The app triages support tickets, runs specialized OpenAI agents with tools over a knowledge base,
+PostgreSQL support data and Weaviate, and gates replies and actions behind human approval.
 
 ## Requirements
 
 - Node.js >= 24 (LTS)
 - pnpm 12+
+- Docker with Compose for Weaviate and PostgreSQL
 
 ## Getting started
 
@@ -15,7 +17,9 @@ The agent runs a bounded multi-step tool loop and ships with a sample `current_t
 pnpm install
 docker compose up -d
 cp .env.example .env
-# Set OPENAI_API_KEY in .env
+# Set OPENAI_API_KEY and VOYAGE_API_KEY in .env
+pnpm db:migrate
+pnpm db:seed
 pnpm weaviate:check
 # In another terminal, start the local Laya service on http://127.0.0.1:8000 (see "Router de tickets")
 pnpm dev  # starts the API on http://localhost:3000
@@ -34,6 +38,8 @@ pnpm dev  # starts the API on http://localhost:3000
 | `pnpm format`         | Format with Oxfmt                                |
 | `pnpm format:check`   | Check formatting with Oxfmt                      |
 | `pnpm test`           | Run unit tests with Vitest                       |
+| `pnpm db:migrate`     | Apply pending PostgreSQL migrations              |
+| `pnpm db:seed`        | Seed demo customers, logs and resolved tickets   |
 | `pnpm ingest:docs`    | Embed sections with Voyage and store chunks      |
 | `pnpm weaviate:check` | Check the local Weaviate connection is ready     |
 | `pnpm check`          | Run typecheck, lint, format check, and tests     |
@@ -42,42 +48,59 @@ pnpm dev  # starts the API on http://localhost:3000
 
 ```text
 src/
+├── agents/           # Un subdirectorio por agente: agent.ts, tools.ts, prompt.ts
+│   ├── faq/          # Agente FAQ (RAG + search_kb)
+│   ├── diagnostic/   # Agente de diagnóstico técnico
+│   ├── action/       # Agente de propuestas de acción
+│   └── index.ts      # Composición de los agentes
 ├── api/              # Aplicación Express (rutas, entrada HTTP)
 ├── core/             # Configuración, observabilidad y core/llm (abstracción LLM)
-├── router/           # Clasificación de tickets (puerto + adaptador Laya/Jev)
-└── agents/
-    └── rag/          # Agente RAG: retrieval, Voyage, Weaviate, tool search_kb
-scripts/              # Utilidades de ingesta y chequeo de Weaviate
+├── rag/              # Retrieval RAG, Voyage, Weaviate y tool search_kb
+├── router/           # Agente router/triage, approvals, escalations, métricas y store PostgreSQL
+└── tools/            # Tools de solo lectura compartidas (customer, logs, similares)
+db/migrations/        # Migraciones SQL de PostgreSQL
+scripts/              # Ingesta, migraciones, seed y chequeo de Weaviate
 ```
 
 La API expone:
 
 - `GET /health`
-- `POST /rag/query` con `{ "prompt": "..." }` -> `{ "route": { "type", "confidence", "probabilities", "needsReview" }, "text": "..." | null }`
+- `POST /tickets/triage` con `{ "ticketId"?, "customerId", "message" }` -> resultado según la ruta
+- `GET /approvals?status=pending`, `GET /approvals/:id`
+- `POST /approvals/:id` con `{ "decision": "approve" | "reject", "finalText"?, "reviewer"? }`
+- `POST /escalations/:id/review` con `{ "reviewOutcome": "correct" | "incorrect" }`
+- `GET /metrics/summary`
 
-Toda consulta a `/rag/query` pasa primero por el router de tickets; si el router falla, el agente
-RAG no se invoca y la respuesta es `500`. El agente RAG solo se invoca cuando el ticket es `faq` o
-`technical` y `needsReview` es `false`; en cualquier otro caso la respuesta es `200` con la
-clasificación y `text: null`.
+### Triage y aprobaciones humanas
+
+- `faq` → agente FAQ con `search_kb`; genera un borrador y queda pendiente de aprobación antes de enviarse.
+- `technical` → agente de diagnóstico con `get_customer`, `get_service_logs` y `search_similar_tickets`; deja borrador enriquecido y escalamiento para el equipo humano.
+- `complaint` → no responde; crea un escalamiento directo con resumen del cliente y el mensaje.
+- `action` → agente de acciones; solo genera una propuesta validada con Zod. `execute_action` se ejecuta únicamente cuando un humano aprueba la propuesta.
+- Los efectos secundarios (`send_reply`, `execute_action`) no son tools expuestas al LLM y en esta etapa se registran en stdout/PostgreSQL.
 
 ## Environment variables
 
-| Variable                 | Required  | Default                 | Description                                    |
-| ------------------------ | --------- | ----------------------- | ---------------------------------------------- |
-| `OPENAI_API_KEY`         | Yes       | —                       | OpenAI API key                                 |
-| `OPENAI_MODEL`           | No        | `gpt-6-luna`            | OpenAI model id for the Responses API          |
-| `AGENT_MAX_STEPS`        | No        | `5`                     | Maximum steps in the tool-calling loop         |
-| `VOYAGE_API_KEY`         | Ingestion | —                       | Voyage AI API key for embeddings and reranking |
-| `VOYAGE_EMBEDDING_MODEL` | No        | `voyage-4-large`        | Voyage AI embedding model used by ingestion    |
-| `VOYAGE_RERANK_MODEL`    | No        | `rerank-3`              | Voyage AI reranking model used by ingestion    |
-| `WEAVIATE_HOST`          | No        | `localhost`             | Local Weaviate host                            |
-| `WEAVIATE_PORT`          | No        | `8080`                  | Local Weaviate HTTP port                       |
-| `WEAVIATE_GRPC_PORT`     | No        | `50051`                 | Local Weaviate gRPC port                       |
-| `ROUTER_BASE_URL`        | No        | `http://127.0.0.1:8000` | Base URL of the decision service               |
-| `ROUTER_API_KEY`         | No        | —                       | Bearer token for the decision service          |
-| `ROUTER_MODEL`           | No        | —                       | Model/checkpoint to pin; empty lets it route   |
-| `ROUTER_MIN_CONFIDENCE`  | No        | `0.7`                   | Below this confidence, `needsReview` is true   |
-| `ROUTER_TIMEOUT_MS`      | No        | `120000`                | Request timeout in milliseconds                |
+| Variable                  | Required  | Default                                                   | Description                                    |
+| ------------------------- | --------- | --------------------------------------------------------- | ---------------------------------------------- |
+| `OPENAI_API_KEY`          | Yes       | —                                                         | OpenAI API key                                 |
+| `OPENAI_MODEL`            | No        | `gpt-6-luna`                                              | OpenAI model id base for the Responses API     |
+| `OPENAI_FAQ_MODEL`        | No        | `OPENAI_MODEL`                                            | Optional FAQ agent model override              |
+| `OPENAI_DIAGNOSTIC_MODEL` | No        | `OPENAI_MODEL`                                            | Optional diagnostic agent model override       |
+| `OPENAI_ACTION_MODEL`     | No        | `OPENAI_MODEL`                                            | Optional action agent model override           |
+| `AGENT_MAX_STEPS`         | No        | `5`                                                       | Maximum steps in the tool-calling loop         |
+| `DATABASE_URL`            | No        | `postgres://support:support@localhost:5432/support_agent` | PostgreSQL connection URL                      |
+| `VOYAGE_API_KEY`          | Ingestion | —                                                         | Voyage AI API key for embeddings and reranking |
+| `VOYAGE_EMBEDDING_MODEL`  | No        | `voyage-4-large`                                          | Voyage AI embedding model used by ingestion    |
+| `VOYAGE_RERANK_MODEL`     | No        | `rerank-3`                                                | Voyage AI reranking model used by ingestion    |
+| `WEAVIATE_HOST`           | No        | `localhost`                                               | Local Weaviate host                            |
+| `WEAVIATE_PORT`           | No        | `8080`                                                    | Local Weaviate HTTP port                       |
+| `WEAVIATE_GRPC_PORT`      | No        | `50051`                                                   | Local Weaviate gRPC port                       |
+| `ROUTER_BASE_URL`         | No        | `http://127.0.0.1:8000`                                   | Base URL of the decision service               |
+| `ROUTER_API_KEY`          | No        | —                                                         | Bearer token for the decision service          |
+| `ROUTER_MODEL`            | No        | —                                                         | Model/checkpoint to pin; empty lets it route   |
+| `ROUTER_MIN_CONFIDENCE`   | No        | `0.7`                                                     | Below this confidence, `needsReview` is true   |
+| `ROUTER_TIMEOUT_MS`       | No        | `120000`                                                  | Request timeout in milliseconds                |
 
 ## Router de tickets
 
@@ -104,8 +127,8 @@ const route = await router.route('Me cobraron dos veces la factura de marzo.');
 // { type: 'action', confidence, probabilities, needsReview }
 ```
 
-`src/index.ts` ya conecta este router: cada `POST /rag/query` lo llama antes del agente RAG y
-devuelve la clasificación junto con la respuesta.
+`src/router/ticket-triage.ts` es el agente router/orquestador: llama al clasificador y deriva cada
+ticket a `faq`, `diagnostic`, `action` o al escalamiento directo de `complaint`.
 
 To use Jev (or any service speaking `/v1/systemone`), set `ROUTER_BASE_URL`, `ROUTER_API_KEY` and
 `ROUTER_MODEL=jev-1`. To use a service with a different protocol, implement `ChoiceClassifier`
@@ -113,7 +136,8 @@ and pass it to `createTicketRouter`; the ticket logic and callers stay unchanged
 
 ## Adding a tool
 
-Implement the `AgentTool` port and register it in `src/agents/rag/rag-agent.ts`:
+Implementa el tool en `src/tools/` o en el archivo `tools.ts` del agente que corresponda, y
+registralo en `src/agents/<caso>/tools.ts`:
 
 ```ts
 import type { LlmTool } from '../../core/llm/index.js';
@@ -132,7 +156,7 @@ export const echoTool: LlmTool<{ text: string }, { echoed: string }> = {
 
 ## Changing the model provider
 
-Implementa la interfaz `Llm` de `src/core/llm/` y conectala en `src/agents/rag/rag-agent.ts`. The application and domain layers stay untouched.
+Implementa la interfaz `Llm` de `src/core/llm/` y conectala en el `agent.ts` del caso correspondiente dentro de `src/agents/`. The application and domain layers stay untouched.
 
 ## License
 

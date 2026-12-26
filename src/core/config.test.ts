@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
   loadConfig,
+  loadDatabaseConfig,
   loadIngestionConfig,
   loadRouterConfig,
   loadWeaviateConfig,
@@ -12,6 +13,9 @@ describe('loadConfig', () => {
     expect(loadConfig({ OPENAI_API_KEY: 'test-key' })).toEqual({
       apiKey: 'test-key',
       model: 'gpt-6-luna',
+      faqModel: 'gpt-6-luna',
+      diagnosticModel: 'gpt-6-luna',
+      actionModel: 'gpt-6-luna',
       maxSteps: 5,
     });
   });
@@ -21,11 +25,17 @@ describe('loadConfig', () => {
       loadConfig({
         OPENAI_API_KEY: 'test-key',
         OPENAI_MODEL: 'gpt-6.1-terra',
+        OPENAI_FAQ_MODEL: 'gpt-6-luna',
+        OPENAI_DIAGNOSTIC_MODEL: 'gpt-6.1-terra',
+        OPENAI_ACTION_MODEL: 'gpt-6.2-sol',
         AGENT_MAX_STEPS: '3',
       }),
     ).toEqual({
       apiKey: 'test-key',
       model: 'gpt-6.1-terra',
+      faqModel: 'gpt-6-luna',
+      diagnosticModel: 'gpt-6.1-terra',
+      actionModel: 'gpt-6.2-sol',
       maxSteps: 3,
     });
   });
@@ -101,6 +111,20 @@ describe('loadRouterConfig', () => {
     expect(() => loadRouterConfig({ ROUTER_MIN_CONFIDENCE: '1.5' })).toThrow(ConfigError);
     expect(() => loadRouterConfig({ ROUTER_MIN_CONFIDENCE: 'abc' })).toThrow(ConfigError);
     expect(() => loadRouterConfig({ ROUTER_TIMEOUT_MS: '0' })).toThrow(ConfigError);
+  });
+});
+
+describe('loadDatabaseConfig', () => {
+  it('uses the local default when DATABASE_URL is missing', () => {
+    expect(loadDatabaseConfig({})).toEqual({
+      url: 'postgres://support:support@localhost:5432/support_agent',
+    });
+  });
+
+  it('reads DATABASE_URL from the environment', () => {
+    expect(loadDatabaseConfig({ DATABASE_URL: 'postgres://user:pass@db:5432/app' })).toEqual({
+      url: 'postgres://user:pass@db:5432/app',
+    });
   });
 });
 

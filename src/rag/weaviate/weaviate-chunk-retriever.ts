@@ -19,7 +19,7 @@ function toRetrievedChunk(id: string, properties: unknown): RetrievedChunk {
   return { id, ...parsed.data };
 }
 
-export class WeaviateChunkRetriever implements ChunkRetriever {
+export default class WeaviateChunkRetriever implements ChunkRetriever {
   private readonly client: WeaviateClient;
 
   constructor(client: WeaviateClient) {

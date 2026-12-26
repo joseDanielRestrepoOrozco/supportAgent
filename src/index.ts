@@ -1,8 +1,14 @@
 import { z } from 'zod';
-import { createRagAgent } from './agents/rag/index.js';
+import { Pool } from 'pg';
+import { createSupportAgents, type SupportAgents } from './agents/index.js';
 import { createApp } from './api/app.js';
-import { loadRouterConfig } from './core/config.js';
-import { createTicketRouter, LayaClassifier } from './router/index.js';
+import { loadDatabaseConfig, loadRouterConfig } from './core/config.js';
+import { createTicketRouter, LayaClassifier, TriageTicketUseCase } from './router/index.js';
+import { ApprovalService } from './router/approval-service.js';
+import EscalationService from './router/escalation-service.js';
+import MetricsService from './router/metrics-service.js';
+import PostgresSupportStore from './router/postgres-store.js';
+import { createConsoleSideEffects } from './router/side-effects.js';
 
 const port = z.coerce
   .number()
@@ -16,8 +22,23 @@ const router = createTicketRouter({
   classifier: new LayaClassifier(routerConfig),
   minConfidence: routerConfig.minConfidence,
 });
-const agent = await createRagAgent();
-const server = createApp({ agent, router }).listen(port, () => {
+
+const pool = new Pool({ connectionString: loadDatabaseConfig().url });
+const store = new PostgresSupportStore(pool);
+let agents: SupportAgents;
+try {
+  agents = await createSupportAgents(store);
+} catch (error) {
+  await pool.end();
+  throw error;
+}
+
+const triage = new TriageTicketUseCase({ router, agents, store });
+const approvals = new ApprovalService(store, createConsoleSideEffects());
+const escalations = new EscalationService(store);
+const metrics = new MetricsService(store);
+
+const server = createApp({ triage, approvals, escalations, metrics }).listen(port, () => {
   process.stdout.write(`API listening on http://localhost:${port}\n`);
 });
 
@@ -28,7 +49,8 @@ async function shutdown(): Promise<void> {
         resolve();
       });
     });
-    await agent.close();
+    await agents.close();
+    await pool.end();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`Error: ${message}\n`);

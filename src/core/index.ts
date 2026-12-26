@@ -1,5 +1,6 @@
 export {
   ConfigError,
+  DEFAULT_DATABASE_URL,
   DEFAULT_EMBEDDING_MODEL,
   DEFAULT_MAX_STEPS,
   DEFAULT_MODEL,
@@ -8,9 +9,11 @@ export {
   DEFAULT_WEAVIATE_HOST,
   DEFAULT_WEAVIATE_PORT,
   loadConfig,
+  loadDatabaseConfig,
   loadIngestionConfig,
   loadWeaviateConfig,
   type AppConfig,
+  type DatabaseConfig,
   type IngestionConfig,
   type WeaviateConfig,
 } from './config.js';

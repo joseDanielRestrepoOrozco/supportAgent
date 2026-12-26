@@ -1,6 +1,6 @@
 import type { WeaviateClient } from '@weaviate/node';
 import { describe, expect, it, vi } from 'vitest';
-import { WeaviateChunkRetriever } from './weaviate-chunk-retriever.js';
+import WeaviateChunkRetriever from './weaviate-chunk-retriever.js';
 
 describe('WeaviateChunkRetriever', () => {
   it('runs a hybrid search with the query text, vector, and limit', async () => {

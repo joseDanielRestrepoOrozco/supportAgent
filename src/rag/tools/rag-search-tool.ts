@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { RetrieveChunksUseCase } from '../retrieve-chunks.js';
-import type { LlmTool } from '../../../core/llm/index.js';
+import type { LlmTool } from '../../core/llm/index.js';
 import type { RankedChunk } from '../types.js';
 
 export interface RagSearchInput {

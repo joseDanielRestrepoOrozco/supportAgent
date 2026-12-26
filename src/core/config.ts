@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const DEFAULT_MODEL = 'gpt-6-luna';
 export const DEFAULT_MAX_STEPS = 5;
+export const DEFAULT_DATABASE_URL = 'postgres://support:support@localhost:5432/support_agent';
 export const DEFAULT_EMBEDDING_MODEL = 'voyage-4-large';
 export const DEFAULT_RERANK_MODEL = 'rerank-3';
 export const DEFAULT_WEAVIATE_HOST = 'localhost';
@@ -14,7 +15,14 @@ export const DEFAULT_ROUTER_TIMEOUT_MS = 120_000;
 export interface AppConfig {
   readonly apiKey: string;
   readonly model: string;
+  readonly faqModel: string;
+  readonly diagnosticModel: string;
+  readonly actionModel: string;
   readonly maxSteps: number;
+}
+
+export interface DatabaseConfig {
+  readonly url: string;
 }
 
 export interface IngestionConfig {
@@ -100,13 +108,25 @@ const appConfigSchema = z
       'is required. Copy .env.example to .env and set your OpenAI API key.',
     ),
     OPENAI_MODEL: envString(z.string().default(DEFAULT_MODEL)),
+    OPENAI_FAQ_MODEL: envString(z.string().optional()),
+    OPENAI_DIAGNOSTIC_MODEL: envString(z.string().optional()),
+    OPENAI_ACTION_MODEL: envString(z.string().optional()),
     AGENT_MAX_STEPS: envInt(DEFAULT_MAX_STEPS),
   })
   .transform((env) => ({
     apiKey: env.OPENAI_API_KEY,
     model: env.OPENAI_MODEL,
+    faqModel: env.OPENAI_FAQ_MODEL ?? env.OPENAI_MODEL,
+    diagnosticModel: env.OPENAI_DIAGNOSTIC_MODEL ?? env.OPENAI_MODEL,
+    actionModel: env.OPENAI_ACTION_MODEL ?? env.OPENAI_MODEL,
     maxSteps: env.AGENT_MAX_STEPS,
   }));
+
+const databaseConfigSchema = z
+  .object({
+    DATABASE_URL: envString(z.string().default(DEFAULT_DATABASE_URL)),
+  })
+  .transform((env) => ({ url: env.DATABASE_URL }));
 
 const ingestionConfigSchema = z
   .object({
@@ -164,4 +184,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
 
 export function loadIngestionConfig(env: Env = process.env): IngestionConfig {
   return parseEnv(ingestionConfigSchema, env);
+}
+
+export function loadDatabaseConfig(env: Env = process.env): DatabaseConfig {
+  return parseEnv(databaseConfigSchema, env);
 }
