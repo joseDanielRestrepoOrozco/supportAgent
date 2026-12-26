@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { RankedChunk } from '../types.js';
+import type { RankedChunk } from '../../rag/types.js';
 import { createRagSearchTool } from './rag-search-tool.js';
 
 const chunk: RankedChunk = {

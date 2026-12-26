@@ -59,6 +59,7 @@ export function createApp(dependencies: AppDependencies): Express {
   });
 
   app.post('/tickets/triage', async (request, response) => {
+    
     const parsed = triageRequestSchema.safeParse(request.body);
     if (!parsed.success) {
       validationError(response, parsed.error);

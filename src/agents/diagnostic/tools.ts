@@ -4,7 +4,7 @@ import {
   createGetCustomerTool,
   createGetServiceLogsTool,
   createSearchSimilarTicketsTool,
-} from '../../tools/support-tools.js';
+} from '../support-tools.js';
 
 export default function createDiagnosticTools(store: SupportDataReader): readonly LlmTool[] {
   return [

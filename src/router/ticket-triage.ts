@@ -87,7 +87,7 @@ export class TriageTicketUseCase {
   async execute(input: TriageTicketInput): Promise<TriageResult> {
     const route = await this.router.route(input.message);
     const ticketId = input.ticketId ?? this.generateId();
-
+    
     switch (route.type) {
       case 'faq': {
         const draft = await this.agents.faq.answer(input.message);

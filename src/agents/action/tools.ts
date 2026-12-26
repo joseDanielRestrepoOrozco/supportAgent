@@ -1,9 +1,6 @@
 import type { LlmTool } from '../../core/llm/index.js';
 import type { SupportDataReader } from '../../router/store.js';
-import {
-  createGetCustomerTool,
-  createSearchSimilarTicketsTool,
-} from '../../tools/support-tools.js';
+import { createGetCustomerTool, createSearchSimilarTicketsTool } from '../support-tools.js';
 
 export default function createActionTools(store: SupportDataReader): readonly LlmTool[] {
   return [createGetCustomerTool(store), createSearchSimilarTicketsTool(store)];

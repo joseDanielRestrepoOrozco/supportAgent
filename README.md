@@ -29,7 +29,7 @@ pnpm dev  # starts the API on http://localhost:3000
 
 | Script                | Description                                      |
 | --------------------- | ------------------------------------------------ |
-| `pnpm dev`            | Start the Express API with environment variables |
+| `pnpm dev`            | Start the Express API in watch mode with environment variables |
 | `pnpm build`          | Compile TypeScript to `dist/`                    |
 | `pnpm start`          | Start the compiled Express API                   |
 | `pnpm typecheck`      | Type-check with `tsc --noEmit`                   |
@@ -52,12 +52,12 @@ src/
 │   ├── faq/          # Agente FAQ (RAG + search_kb)
 │   ├── diagnostic/   # Agente de diagnóstico técnico
 │   ├── action/       # Agente de propuestas de acción
+│   ├── support-tools.ts  # Tools de solo lectura compartidas (customer, logs, similares)
 │   └── index.ts      # Composición de los agentes
 ├── api/              # Aplicación Express (rutas, entrada HTTP)
 ├── core/             # Configuración, observabilidad y core/llm (abstracción LLM)
-├── rag/              # Retrieval RAG, Voyage, Weaviate y tool search_kb
+├── rag/              # Retrieval RAG, Voyage y Weaviate
 ├── router/           # Agente router/triage, approvals, escalations, métricas y store PostgreSQL
-└── tools/            # Tools de solo lectura compartidas (customer, logs, similares)
 db/migrations/        # Migraciones SQL de PostgreSQL
 scripts/              # Ingesta, migraciones, seed y chequeo de Weaviate
 ```
@@ -136,8 +136,8 @@ and pass it to `createTicketRouter`; the ticket logic and callers stay unchanged
 
 ## Adding a tool
 
-Implementa el tool en `src/tools/` o en el archivo `tools.ts` del agente que corresponda, y
-registralo en `src/agents/<caso>/tools.ts`:
+Implementa el tool en `src/agents/support-tools.ts` (si es compartido) o en la carpeta del
+agente que corresponda, y registralo en `src/agents/<caso>/tools.ts`:
 
 ```ts
 import type { LlmTool } from '../../core/llm/index.js';
